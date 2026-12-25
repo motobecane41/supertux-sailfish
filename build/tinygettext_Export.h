@@ -1,0 +1,1 @@
+#define TINYGETTEXT_API

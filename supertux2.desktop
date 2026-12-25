@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=SuperTux
+Icon=supertux2
+Exec=/usr/bin/supertux2
+Categories=Game;ArcadeGame;
+
+[X-Sailjail]
+OrganizationName=org.supertux
+ApplicationName=supertux2
+Permissions=Audio
