@@ -335,15 +335,28 @@ ScreenManager::process_events()
   while (SDL_PollEvent(&event))
   {
 #ifdef ENABLE_TOUCHSCREEN_SUPPORT
+    auto& pad=m_mobile_controller.pad;
+    if (event.type==SDL_WINDOWEVENT && (event.window.event==SDL_WINDOWEVENT_FOCUS_LOST ||
+        event.window.event==SDL_WINDOWEVENT_HIDDEN || event.window.event==SDL_WINDOWEVENT_RESIZED))
+      pad.cancel();
+    if (((event.type==SDL_MOUSEBUTTONDOWN || event.type==SDL_MOUSEBUTTONUP) &&
+         event.button.which==SDL_TOUCH_MOUSEID) ||
+        (event.type==SDL_MOUSEMOTION && event.motion.which==SDL_TOUCH_MOUSEID)) continue;
     const auto& layout=sailfish::layout();
     if (event.type==SDL_FINGERDOWN || event.type==SDL_FINGERUP || event.type==SDL_FINGERMOTION) {
       layout.transform(event.tfinger.x,event.tfinger.y);
       layout.transform(event.tfinger.dx,event.tfinger.dy,true);
-      // The mobile controller handles these regions. Do not send clicks
-      // through the on-screen buttons to the menu underneath.
-      float x=event.tfinger.x*layout.width, y=event.tfinger.y*layout.height;
-      if ((x<212 && y>layout.height-212) || (x<94 && y<92) ||
-          (x>layout.width-242 && y>layout.height-192)) continue;
+      if (g_config->mobile_controls) {
+        m_mobile_controller.layout(layout.width,layout.height);
+        auto id=event.tfinger.fingerId;
+        int x=event.tfinger.x*layout.width, y=event.tfinger.y*layout.height;
+        if (event.type==SDL_FINGERDOWN) {
+          if (pad.down(id,x,y,SDL_GetTicks(),m_mobile_controller.buttons,4)) {
+            if (pad.pressed & ArcadePad::Exit) { quit(); return; }
+            continue;
+          }
+        } else if (event.type==SDL_FINGERUP ? pad.up(id) : pad.motion(id,x,y)) continue;
+      }
     }
     // A tap outside the virtual buttons skips the scene even if the
     // finger is released between two controller polls.

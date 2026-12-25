@@ -31,91 +31,43 @@
 #include "video/drawing_context.hpp"
 #include "video/surface.hpp"
 
-// Util to automatically put rectangles in their corners
-static Rectf apply_corner(const Rectf& rect, int screen_width, int screen_height)
-{
-  Rectf r = rect;
-
-  if (r.p1().x < 0)
-    r.move(Vector(static_cast<float>(screen_width), 0));
-
-  if (r.p1().y < 0)
-    r.move(Vector(0, static_cast<float>(screen_height)));
-
-  return r;
-}
-
 MobileController::MobileController() :
-  m_up(false),
-  m_down(false),
-  m_left(false),
-  m_right(false),
-  m_jump(false),
-  m_action(false),
-  m_escape(false),
-  m_bak_escape(false),
-  m_old_up(false),
-  m_old_down(false),
-  m_old_left(false),
-  m_old_right(false),
-  m_old_jump(false),
-  m_old_action(false),
-  m_old_escape(false),
-  m_rect_directions(28.f, -208.f, 208.f, -28.f),
-  m_rect_jump(-144.f, -144.f, -32.f, -32.f),
-  m_rect_action(-238.f, -188.f, -150.f, -100.f),
-  m_rect_escape(26.f, 24.f, 88.f, 86.f),
-  m_tex_dirs(Surface::from_file("/images/engine/mobile/direction.png")),
   m_tex_btn(Surface::from_file("/images/engine/mobile/button.png")),
   m_tex_btn_press(Surface::from_file("/images/engine/mobile/button_press.png")),
   m_tex_pause(Surface::from_file("/images/engine/mobile/pause.png")),
-  m_tex_up(Surface::from_file("/images/engine/mobile/direction_hightlight_up.png")),
-  m_tex_dwn(Surface::from_file("/images/engine/mobile/direction_hightlight_down.png")),
-  m_tex_lft(Surface::from_file("/images/engine/mobile/direction_hightlight_left.png")),
-  m_tex_rgt(Surface::from_file("/images/engine/mobile/direction_hightlight_right.png")),
   m_tex_jump(Surface::from_file("/images/engine/mobile/jump.png")),
-  m_tex_action(Surface::from_file("/images/engine/mobile/action.png")),
-  m_screen_width(),
-  m_screen_height()
+  m_tex_action(Surface::from_file("/images/engine/mobile/action.png"))
+{}
+
+void MobileController::layout(int w,int h)
 {
+  pad.place(118,h-118,78);
+  buttons[0]={w-88,h-88,56,AR_FIRE};
+  buttons[1]={w-194,h-144,44,ArcadePad::Action};
+  buttons[2]={57,55,31,AR_PAUSE};
+  buttons[3]={w-50,50,24,ArcadePad::Exit};
 }
 
-void
-MobileController::draw(DrawingContext& context)
+void MobileController::draw(DrawingContext& context)
 {
-  if (!g_config->mobile_controls)
-    return;
-
-  m_screen_width = context.get_width();
-  m_screen_height = context.get_height();
-
-  context.color().draw_surface_scaled(m_tex_dirs, apply_corner(m_rect_directions, m_screen_width, m_screen_height), 1650);
-
-  if (m_up)
-    context.color().draw_surface_scaled(m_tex_up, apply_corner(m_rect_directions, m_screen_width, m_screen_height), 1651);
-  if (m_down)
-    context.color().draw_surface_scaled(m_tex_dwn, apply_corner(m_rect_directions, m_screen_width, m_screen_height), 1651);
-  if (m_left)
-    context.color().draw_surface_scaled(m_tex_lft, apply_corner(m_rect_directions, m_screen_width, m_screen_height), 1651);
-  if (m_right)
-    context.color().draw_surface_scaled(m_tex_rgt, apply_corner(m_rect_directions, m_screen_width, m_screen_height), 1651);
-
-  context.color().draw_surface_scaled(m_action ? m_tex_btn_press : m_tex_btn, apply_corner(m_rect_action, m_screen_width, m_screen_height), 1650);
-  context.color().draw_surface_scaled(m_tex_action, apply_corner(m_rect_action, m_screen_width, m_screen_height), 1651);
-
-  context.color().draw_surface_scaled(m_jump ? m_tex_btn_press : m_tex_btn, apply_corner(m_rect_jump, m_screen_width, m_screen_height), 1650);
-  context.color().draw_surface_scaled(m_tex_jump, apply_corner(m_rect_jump, m_screen_width, m_screen_height), 1651);
-
-  context.color().draw_surface_scaled(m_bak_escape ? m_tex_btn_press : m_tex_btn, apply_corner(m_rect_escape, m_screen_width, m_screen_height), 1650);
-  context.color().draw_surface_scaled(m_tex_pause, apply_corner(m_rect_escape, m_screen_width, m_screen_height).grown(-8.f), 1650);
+  if (!g_config->mobile_controls) return;
+  layout(context.get_width(),context.get_height());
+  auto& canvas=context.color();
+  pad.draw([&](int x,int y,int w,int h,int radius,int rgb){
+    Color color(((rgb>>16)&255)/255.f,((rgb>>8)&255)/255.f,(rgb&255)/255.f,0.88f);
+    canvas.draw_filled_rect(Rectf(x,y,x+w,y+h),color,float(radius),1650);
+  }, buttons[3]);
+  const SurfacePtr icons[]={m_tex_jump,m_tex_action,m_tex_pause};
+  for(int i=0;i<3;i++){
+    const auto& b=buttons[i];
+    Rectf area(b.x-b.r,b.y-b.r,b.x+b.r,b.y+b.r);
+    canvas.draw_surface_scaled((pad.held & b.action)?m_tex_btn_press:m_tex_btn,area,1650);
+    canvas.draw_surface_scaled(icons[i],i==2?area.grown(-8.f):area,1651);
+  }
 }
 
-void
-MobileController::update()
+void MobileController::update()
 {
-  if (!g_config->mobile_controls)
-    return;
-
   m_old_up = m_up;
   m_old_down = m_down;
   m_old_left = m_left;
@@ -124,37 +76,17 @@ MobileController::update()
   m_old_action = m_action;
   m_old_escape = m_escape;
 
-  m_up = m_down = m_left = m_right = m_jump = m_action = m_escape = false;
 
-  // FIXME: This assumes that 1) there is only one touchscreen and 2) SuperTux
-  // fills the whole screen
-  if (SDL_GetNumTouchDevices() < 1)
-    return;
-
-  SDL_TouchID device = SDL_GetTouchDevice(0);
-
-  if (device == 0)
-    return;
-
-  int num_touches = SDL_GetNumTouchFingers(device);
-
-  // FIXME: There's some weird problem with the escape button specifically, which
-  // I had to patch a weird way. If someone in the future finds a fix to handle
-  // escaping on mobile properly, don't forget to remove those lines.
-  if (num_touches == 0)
-    m_bak_escape = false;
-
-  for (int i = 0; i < num_touches; i++)
-  {
-    SDL_Finger* finger = SDL_GetTouchFinger(device, i);
-
-    if (!finger)
-      continue;
-
-    float x=finger->x, y=finger->y;
-    sailfish::layout().transform(x,y);
-    activate_widget_at_pos(x*m_screen_width,y*m_screen_height);
-  }
+  if (!g_config->mobile_controls) pad.cancel();
+  int bits=pad.held | pad.pressed;
+  m_up=bits & AR_UP;
+  m_down=bits & AR_DOWN;
+  m_left=bits & AR_LEFT;
+  m_right=bits & AR_RIGHT;
+  m_jump=bits & AR_FIRE;
+  m_action=bits & ArcadePad::Action;
+  m_escape=pad.pressed & AR_PAUSE;
+  pad.pressed=0;
 }
 
 void
@@ -172,58 +104,4 @@ MobileController::apply(Controller& controller) const
   controller.set_control(Control::ESCAPE, m_escape || (!m_old_escape && controller.hold(Control::ESCAPE)));
 }
 
-void
-MobileController::activate_widget_at_pos(float x, float y)
-{
-  if (!g_config->mobile_controls)
-    return;
-
-  Vector pos(x, y);
-
-  if (apply_corner(m_rect_jump, m_screen_width, m_screen_height).contains(pos))
-    m_jump = true;
-
-  if (apply_corner(m_rect_action, m_screen_width, m_screen_height).contains(pos))
-    m_action = true;
-
-  // FIXME: Why do I need an extra variable (m_bak_escape) just for this one?
-  // Without it, pressing escape will toggle pressed() (not hold(), pressed())
-  // every single frame, apparently
-  if (apply_corner(m_rect_escape, m_screen_width, m_screen_height).contains(pos))
-  {
-    if (!m_bak_escape)
-      m_escape = true;
-    m_bak_escape = true;
-  }
-  else
-  {
-    m_bak_escape = false;
-  }
-
-  Rectf applied = apply_corner(m_rect_directions, m_screen_width, m_screen_height);
-  // Each axis has a central neutral band. Keep the original thirds outside Arcade.
-  static const float edge = (1.f + arcade_option("ARCADE_DEAD",33,5,50)/100.f) / 2.f;
-  Rectf up = applied;
-  up.set_bottom(up.get_bottom() - up.get_height() * edge);
-  if (up.contains(pos))
-    m_up = true;
-
-  Rectf down = applied;
-  down.set_top(down.get_top() + down.get_height() * edge);
-  if (down.contains(pos))
-    m_down = true;
-
-  Rectf left = applied;
-  left.set_right(left.get_right() - left.get_width() * edge);
-  if (left.contains(pos))
-    m_left = true;
-
-  Rectf right = applied;
-  right.set_left(right.get_left() + right.get_width() * edge);
-  if (right.contains(pos))
-    m_right = true;
-}
-
 #endif
-
-/* EOF */
