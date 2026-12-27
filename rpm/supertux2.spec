@@ -1,7 +1,7 @@
 %define _binary_payload w2.gzdio
 Name: supertux2
 Version: 0.6.3
-Release: 4
+Release: 5
 Summary: SuperTux platform game with landscape touch controls
 License: GPLv3+ and LGPLv2+ and BSD and Boost
 URL: https://www.supertux.org/
