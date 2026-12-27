@@ -42,7 +42,7 @@ public:
 private:
   bool m_up{}, m_down{}, m_left{}, m_right{}, m_jump{}, m_action{}, m_escape{};
   bool m_old_up{}, m_old_down{}, m_old_left{}, m_old_right{}, m_old_jump{}, m_old_action{}, m_old_escape{};
-  const SurfacePtr m_tex_btn, m_tex_btn_press, m_tex_pause, m_tex_jump, m_tex_action;
+  const SurfacePtr m_tex_pause, m_tex_jump, m_tex_action;
 
 private:
   MobileController(const MobileController&) = delete;

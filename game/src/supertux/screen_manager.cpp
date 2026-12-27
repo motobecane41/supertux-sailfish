@@ -25,6 +25,7 @@
 #include "gui/menu_manager.hpp"
 #include "gui/mousecursor.hpp"
 #include "control/sailfish.hpp"
+#include "control/arcade_ui.h"
 #include "object/player.hpp"
 #include "sdk/integration.hpp"
 #include "squirrel/squirrel_virtual_machine.hpp"
@@ -346,13 +347,14 @@ ScreenManager::process_events()
     if (event.type==SDL_FINGERDOWN || event.type==SDL_FINGERUP || event.type==SDL_FINGERMOTION) {
       layout.transform(event.tfinger.x,event.tfinger.y);
       layout.transform(event.tfinger.dx,event.tfinger.dy,true);
+      if (event.type==SDL_FINGERDOWN && arcade_close_hit(layout.width,layout.height,
+           event.tfinger.x*layout.width,event.tfinger.y*layout.height)) { quit(); return; }
       if (g_config->mobile_controls) {
         m_mobile_controller.layout(layout.width,layout.height);
         auto id=event.tfinger.fingerId;
         int x=event.tfinger.x*layout.width, y=event.tfinger.y*layout.height;
         if (event.type==SDL_FINGERDOWN) {
-          if (pad.down(id,x,y,SDL_GetTicks(),m_mobile_controller.buttons,4)) {
-            if (pad.pressed & ArcadePad::Exit) { quit(); return; }
+          if (pad.down(id,x,y,SDL_GetTicks(),m_mobile_controller.buttons,3)) {
             continue;
           }
         } else if (event.type==SDL_FINGERUP ? pad.up(id) : pad.motion(id,x,y)) continue;
